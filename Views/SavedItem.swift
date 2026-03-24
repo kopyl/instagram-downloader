@@ -85,7 +85,6 @@ struct SavedItemView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 28)
                     .background(Color(red: 0x22 / 255.0, green: 0x23 / 255.0, blue: 0x28 / 255.0))
-                    .padding(.horizontal, 18)
                     .padding(.top, 12)
                     .onTapGesture {
                         Task {
