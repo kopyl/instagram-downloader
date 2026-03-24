@@ -100,9 +100,10 @@ struct SavedItemView: View {
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 28)
                                     .background(Color(red: 0x22 / 255.0, green: 0x23 / 255.0, blue: 0x28 / 255.0))
-                                    .frame(width: screenWidth - 36) // match .padding(.horizontal, 18)
+                                    .frame(width: screenWidth) // match .padding(.horizontal, 18)
+                                    .environment(\.sizeCategory, .medium)
                                 let renderer = ImageRenderer(content: snapshot)
-                                renderer.scale = UIScreen.main.scale
+                                renderer.scale = UIScreen.main.nativeScale
                                 if let image = renderer.uiImage {
                                     UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
                                     notification.present(type: .success)
