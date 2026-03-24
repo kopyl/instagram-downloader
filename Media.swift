@@ -70,6 +70,15 @@ func saveMediaToHistory(downloadUrl: _URL) async throws {
         mediaIdentifierFromPhotosApp: downloadUrl.mediaIdentifierFromPhotosApp
     )
     reel.thumbnail = downloadUrl.thumbnail
+    if let comment = downloadUrl.commentData {
+        reel.commentText = comment.text
+        reel.commentCreatedAt = comment.createdAt
+        reel.commentType = comment.commentType
+        reel.commentHasLiked = comment.hasLiked
+        reel.commentLikeCount = comment.likeCount
+        reel.commentUsername = comment.username
+        reel.commentUserProfilePicURL = comment.userProfilePicURL
+    }
     context.insert(reel)
     try context.save()
 }

@@ -10,6 +10,19 @@ class Reel {
     
     var thumbnailPath: String?
 
+    // Comment data (when saved from a comment share link)
+    var commentText: String?
+    var commentCreatedAt: Int?
+    var commentType: Int?
+    var commentHasLiked: Bool?
+    var commentLikeCount: Int?
+    var commentUsername: String?
+    var commentUserProfilePicURL: String?
+
+    var wasSavedWithComment: Bool {
+        commentText != nil
+    }
+
     init(_ url: String, type: URLTypes, mediaIdentifierFromPhotosApp: String? = nil) {
         self.url = url
         self.mediaIdentifierFromPhotosApp = mediaIdentifierFromPhotosApp

@@ -228,6 +228,16 @@ enum URLTypes: String, Codable {
     case image
 }
 
+struct CommentData {
+    let text: String
+    let createdAt: Int
+    let commentType: Int
+    let hasLiked: Bool
+    let likeCount: Int
+    let username: String?
+    let userProfilePicURL: String?
+}
+
 struct _URL {
     let type: URLTypes
     let url: URL
@@ -235,6 +245,7 @@ struct _URL {
     var localFilePath = URL(string: "")
     var initReelURL = ""
     var thumbnail: UIImage?
+    var commentData: CommentData?
 }
 
 func downloadRegularMediaURLs(reelURL: String) async throws -> [_URL] {
@@ -262,14 +273,92 @@ func downloadRegularMediaURLs(reelURL: String) async throws -> [_URL] {
     return [itemURL]
 }
 
+func extractCommentID(from reelURL: String) -> String? {
+    guard let components = URLComponents(string: reelURL),
+          let commentID = components.queryItems?.first(where: { $0.name == "comment_id" })?.value else {
+        return nil
+    }
+    return commentID
+}
+
+func stripCommentID(from reelURL: String) -> String {
+    guard var components = URLComponents(string: reelURL) else { return reelURL }
+    components.queryItems = components.queryItems?.filter { $0.name != "comment_id" }
+    if components.queryItems?.isEmpty == true { components.queryItems = nil }
+    return components.string ?? reelURL
+}
+
+func parseCommentData(from comment: [String: Any]) -> CommentData {
+    let user = comment["user"] as? [String: Any]
+    return CommentData(
+        text: comment["text"] as? String ?? "",
+        createdAt: comment["created_at_utc"] as? Int ?? 0,
+        commentType: comment["type"] as? Int ?? 0,
+        hasLiked: comment["has_liked_comment"] as? Bool ?? false,
+        likeCount: comment["comment_like_count"] as? Int ?? 0,
+        username: user?["username"] as? String,
+        userProfilePicURL: user?["profile_pic_url"] as? String
+    )
+}
+
+func fetchCommentData(commentID: String, mediaID: Int) async -> CommentData? {
+    // Try child_comments endpoint first — parent_comment has everything we need
+    let childURL = "https://www.instagram.com/api/v1/media/\(mediaID)/comments/\(commentID)/child_comments/"
+    if let response = try? await makeRequest(strUrl: childURL),
+       let json = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
+       let parentComment = json["parent_comment"] as? [String: Any] {
+        return parseCommentData(from: parentComment)
+    }
+
+    // Fallback: fetch comments with permalink_comment_id and search top-level + child previews
+    let commentsURL = "https://www.instagram.com/api/v1/media/\(mediaID)/comments/?can_support_threading=true&permalink_comment_id=\(commentID)"
+    guard let response = try? await makeRequest(strUrl: commentsURL),
+          let json = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
+          let comments = json["comments"] as? [[String: Any]] else {
+        return nil
+    }
+
+    // Check top-level comments
+    if let comment = comments.first(where: { String(describing: $0["pk"] ?? "") == commentID || $0["strong_id__"] as? String == commentID }) {
+        return parseCommentData(from: comment)
+    }
+
+    // Check child (reply) comments
+    for parent in comments {
+        for child in parent["preview_child_comments"] as? [[String: Any]] ?? [] {
+            if String(describing: child["pk"] ?? "") == commentID || child["strong_id__"] as? String == commentID {
+                return parseCommentData(from: child)
+            }
+        }
+    }
+
+    return nil
+}
+
 func getDownloadURLs(reelURL: String) async throws -> [_URL] {
     if !reelURL.contains("instagram") {
         throw Errors.urlIsNotFromInstagram
     }
-    if reelURL.contains("/stories/") {
-        return try await getStoryDownloadURLs(reelURL: reelURL)
+
+    let commentID = extractCommentID(from: reelURL)
+    let cleanURL = stripCommentID(from: reelURL)
+
+    if cleanURL.contains("/stories/") {
+        return try await getStoryDownloadURLs(reelURL: cleanURL)
     }
-    return try await downloadRegularMediaURLs(reelURL: reelURL)
+
+    var urls = try await downloadRegularMediaURLs(reelURL: cleanURL)
+
+    if let commentID = commentID,
+       let videoCode = urlToVideoCode(cleanURL),
+       let videoID = videoCodeToVideoID(videoCode) {
+        let commentData = await fetchCommentData(commentID: commentID, mediaID: videoID)
+        for i in urls.indices {
+            urls[i].commentData = commentData
+        }
+    }
+
+    return urls
 }
 
 func getStoryDownloadURLs(reelURL: String) async throws -> [_URL] {
