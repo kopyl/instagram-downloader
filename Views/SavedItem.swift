@@ -104,9 +104,24 @@ struct SavedItemView: View {
                                     .environment(\.sizeCategory, .medium)
                                 let renderer = ImageRenderer(content: snapshot)
                                 renderer.scale = UIScreen.main.nativeScale
-                                if let image = renderer.uiImage {
-                                    UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
-                                    notification.present(type: .success)
+                                if let cgImage = renderer.cgImage {
+                                    let width = cgImage.width
+                                    let height = cgImage.height
+                                    if let context = CGContext(
+                                        data: nil,
+                                        width: width,
+                                        height: height,
+                                        bitsPerComponent: 8,
+                                        bytesPerRow: width * 4,
+                                        space: CGColorSpaceCreateDeviceRGB(),
+                                        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+                                    ) {
+                                        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+                                        if let opaqueImage = context.makeImage() {
+                                            UIImageWriteToSavedPhotosAlbum(UIImage(cgImage: opaqueImage), nil, nil, nil)
+                                            notification.present(type: .success)
+                                        }
+                                    }
                                 }
                             }
                         }
