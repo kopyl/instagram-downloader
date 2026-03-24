@@ -100,3 +100,42 @@ func downloadAndSaveMedia() async throws {
 This app is never going to be published on the App Store.
 
 Unfortunately, Instagram's terms of service prohibit third-party applications from downloading content from their platform without explicit permission. As a result, apps that facilitate downloading Instagram violates these terms and could not be accepted on the App Store.
+
+### Useful endpoints:
+##### Get a comment info by id (useful when you want to download a reel with a comment):
+_From Claude Code_:
+
+Step 1 — Get the real media_id from the child_comments endpoint (works with any media_id):
+
+curl -s \
+  -X GET \
+  -H 'Accept: */*' \
+  -H 'Cookie: ...' \
+  -H 'Origin: https://www.instagram.com' \
+  -H 'Referer: https://www.instagram.com/' \
+  -H 'X-ASBD-ID: 198387' \
+  -H 'X-CSRFToken: ...' \
+  -H 'X-IG-App-ID: ...' \
+  -H 'X-IG-WWW-Claim: 0' \
+  -H 'X-Requested-With: XMLHttpRequest' \
+  'https://www.instagram.com/api/v1/media/3859493132908108959/comments/18072220517149011/child_comments/'
+
+→ Read media_id from any child comment in the response (e.g. 3799888879239846288).
+
+
+Step 2 — Fetch the actual comment text using the real media_id:
+
+curl -s \
+  -X GET \
+  -H 'Accept: */*' \
+  -H 'Cookie: ...' \
+  -H 'Origin: https://www.instagram.com' \
+  -H 'Referer: https://www.instagram.com/' \
+  -H 'X-ASBD-ID: 198387' \
+  -H 'X-CSRFToken: ...' \
+  -H 'X-IG-App-ID: ...' \
+  -H 'X-IG-WWW-Claim: 0' \
+  -H 'X-Requested-With: XMLHttpRequest' \
+  'https://www.instagram.com/api/v1/media/3799888879239846288/comments/?can_support_threading=true&permalink_comment_id=18072220517149011'
+
+→ Returns comments with the target comment (pk: 18072220517149011) included: "The boy got his driving license back 😂😂😂" by steven.sh_.
