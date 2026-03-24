@@ -332,9 +332,9 @@ struct CommentView: View {
 
             // Like button + count (right side)
             VStack(spacing: 8) {
-                Image(systemName: reel.commentHasLiked == true ? "heart.fill" : "heart")
-                    .font(.system(size: 12))
-                    .foregroundColor(reel.commentHasLiked == true ? .red : Color(red: 0.631, green: 0.667, blue: 0.702))
+                Image("Heart")
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 16, height: 14)
 
                 if let likeCount = reel.commentLikeCount, likeCount > 0 {
