@@ -90,12 +90,18 @@ func downloadAndSaveMedia(reelURL: String) async throws {
         throw Errors.noDownloadURL
     }
     
+    let avoidSavingToPhotos = UserDefaults(suiteName: Names.APPGROUP)?.bool(forKey: "telegramAvoidSavingToPhotos") ?? false
+    let telegramEnabled = UserDefaults(suiteName: Names.APPGROUP)?.bool(forKey: "telegramForwardingEnabled") ?? false
+    let skipPhotos = telegramEnabled && avoidSavingToPhotos
+
     for downloadUrl in downloadUrls {
         var url = downloadUrl
 
         await forwardToTelegram(mediaURL: url.url, type: url.type)
 
-        url = try await saveMediaToPhotos(downloadUrl: url)
+        if !skipPhotos {
+            url = try await saveMediaToPhotos(downloadUrl: url)
+        }
 
         if let thumbnailImage = try generateThumbnailFromItem(downloadUrl: url) {
             url.thumbnail = thumbnailImage
