@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import AVFoundation
 
 func convertStringToDictionary(_ text: String) throws -> [String: Any]? {
     if let data = text.data(using: .utf8) {
@@ -40,6 +41,19 @@ func forwardToTelegram(fileURL: URL, type: URLTypes) async {
 
     var body = Data()
     body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n\(chatID)\r\n".data(using: .utf8)!)
+    if type == .video {
+        let asset = AVURLAsset(url: fileURL)
+        if let track = try? await asset.loadTracks(withMediaType: .video).first,
+           let size = try? await track.load(.naturalSize),
+           let transform = try? await track.load(.preferredTransform) {
+            let transformed = size.applying(transform)
+            let width = Int(abs(transformed.width))
+            let height = Int(abs(transformed.height))
+            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"width\"\r\n\r\n\(width)\r\n".data(using: .utf8)!)
+            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"height\"\r\n\r\n\(height)\r\n".data(using: .utf8)!)
+        }
+        body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"supports_streaming\"\r\n\r\ntrue\r\n".data(using: .utf8)!)
+    }
     if let fileData = try? Data(contentsOf: fileURL) {
         body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(fieldName)\"; filename=\"\(fileName)\"\r\nContent-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
         body.append(fileData)
