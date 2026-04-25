@@ -385,18 +385,17 @@ func getDownloadURLs(reelURL: String) async throws -> [_URL] {
         return try await getStoryDownloadURLs(reelURL: cleanURL)
     }
 
-    var urls = try await downloadRegularMediaURLs(reelURL: cleanURL)
-
     if let commentID = commentID,
        let videoCode = urlToVideoCode(cleanURL),
        let videoID = videoCodeToVideoID(videoCode) {
         let commentData = await fetchCommentData(commentID: commentID, mediaID: videoID)
-        for i in urls.indices {
-            urls[i].commentData = commentData
-        }
+        var url = _URL(type: .video, url: URL(string: cleanURL)!)
+        url.initReelURL = reelURL
+        url.commentData = commentData
+        return [url]
     }
 
-    return urls
+    return try await downloadRegularMediaURLs(reelURL: cleanURL)
 }
 
 func getStoryDownloadURLs(reelURL: String) async throws -> [_URL] {

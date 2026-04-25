@@ -32,6 +32,10 @@ func downloadMedia(reelURL: String) async throws -> [_URL] {
 
     for downloadUrl in downloadUrls {
         var url = downloadUrl
+        if url.commentData != nil {
+            downloadedUrls.append(url)
+            continue
+        }
         guard let file = try await downloadFile(from: url) else { continue }
         url.localFilePath = file
         downloadedUrls.append(url)
@@ -137,14 +141,17 @@ func downloadAndSaveMedia(reelURL: String) async throws {
 
     for downloadUrl in downloadUrls {
         var url = downloadUrl
+        let hasComment = url.commentData != nil
 
-        await forwardToTelegram(mediaURL: url.url, type: url.type)
+        if !hasComment {
+            await forwardToTelegram(mediaURL: url.url, type: url.type)
+        }
 
-        if !skipPhotos {
+        if !skipPhotos && !hasComment {
             url = try await saveMediaToPhotos(downloadUrl: url)
         }
 
-        if let thumbnailImage = try generateThumbnailFromItem(downloadUrl: url) {
+        if !hasComment, let thumbnailImage = try generateThumbnailFromItem(downloadUrl: url) {
             url.thumbnail = thumbnailImage
         }
 
