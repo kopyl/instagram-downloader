@@ -115,6 +115,20 @@ func makeRequest(strUrl: String) async throws -> Data {
     let cookieHeader = savedCookies.map { "\($0["name"] ?? "")=\($0["value"] ?? "")" }.joined(separator: "; ")
     request.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
 
+    // Log request in cURL format
+    var curlParts = ["curl -v"]
+    curlParts.append("-X \(request.httpMethod ?? "GET")")
+    if let headers = request.allHTTPHeaderFields {
+        for (key, value) in headers.sorted(by: { $0.key < $1.key }) {
+            curlParts.append("-H '\(key): \(value)'")
+        }
+    }
+    if let body = request.httpBody, let bodyString = String(data: body, encoding: .utf8) {
+        curlParts.append("-d '\(bodyString)'")
+    }
+    curlParts.append("'\(request.url?.absoluteString ?? "")'")
+    print("--- cURL ---\n\(curlParts.joined(separator: " \\\n  "))\n--- end cURL ---")
+
     guard let (data, _) = try? await URLSession.shared.data(for: request) else {
         throw Errors.makeRequestFailed
     }
