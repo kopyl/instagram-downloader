@@ -115,6 +115,7 @@ func makeRequest(strUrl: String) async throws -> Data {
     let cookieHeader = savedCookies.map { "\($0["name"] ?? "")=\($0["value"] ?? "")" }.joined(separator: "; ")
     request.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
 
+#if DEBUG
     // Log request in cURL format
     var curlParts = ["curl -v"]
     curlParts.append("-X \(request.httpMethod ?? "GET")")
@@ -128,6 +129,7 @@ func makeRequest(strUrl: String) async throws -> Data {
     }
     curlParts.append("'\(request.url?.absoluteString ?? "")'")
     print("--- cURL ---\n\(curlParts.joined(separator: " \\\n  "))\n--- end cURL ---")
+#endif
 
     guard let (data, _) = try? await URLSession.shared.data(for: request) else {
         throw Errors.makeRequestFailed
