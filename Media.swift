@@ -139,13 +139,14 @@ func downloadAndSaveMedia(reelURL: String) async throws {
     let telegramEnabled = UserDefaults(suiteName: Names.APPGROUP)?.bool(forKey: "telegramForwardingEnabled") ?? false
     let skipPhotos = telegramEnabled && avoidSavingToPhotos
 
+    let telegramItems: [(url: URL, type: URLTypes)] = downloadUrls
+        .filter { $0.commentData == nil }
+        .map { ($0.url, $0.type) }
+    await forwardMediaGroupToTelegram(items: telegramItems)
+
     for downloadUrl in downloadUrls {
         var url = downloadUrl
         let hasComment = url.commentData != nil
-
-        if !hasComment {
-            await forwardToTelegram(mediaURL: url.url, type: url.type)
-        }
 
         if !skipPhotos && !hasComment {
             url = try await saveMediaToPhotos(downloadUrl: url)

@@ -20,24 +20,53 @@ func deleteAllTmpFiles() throws {
 }
 
 func forwardToTelegram(mediaURL: URL, type: URLTypes) async {
+    await forwardMediaGroupToTelegram(items: [(mediaURL, type)])
+}
+
+func forwardMediaGroupToTelegram(items: [(url: URL, type: URLTypes)]) async {
+    guard !items.isEmpty else { return }
+
     let enabled = UserDefaults(suiteName: Names.APPGROUP)?.bool(forKey: "telegramForwardingEnabled")
     let chatID = UserDefaults(suiteName: Names.APPGROUP)?.string(forKey: "telegramChatID") ?? ""
     let botToken = UserDefaults(suiteName: Names.APPGROUP)?.string(forKey: "telegramBotToken") ?? ""
 
     guard enabled ?? false, !chatID.isEmpty, !botToken.isEmpty else { return }
 
-    let method = type == .video ? "sendVideo" : "sendPhoto"
-    let fieldName = type == .video ? "video" : "photo"
+    if items.count == 1 {
+        let item = items[0]
+        let method = item.type == .video ? "sendVideo" : "sendPhoto"
+        let fieldName = item.type == .video ? "video" : "photo"
 
-    var components = URLComponents(string: "https://api.telegram.org/bot\(botToken)/\(method)")!
+        var components = URLComponents(string: "https://api.telegram.org/bot\(botToken)/\(method)")!
+        components.queryItems = [
+            URLQueryItem(name: "chat_id", value: chatID),
+            URLQueryItem(name: fieldName, value: item.url.absoluteString),
+        ]
+
+        var request = URLRequest(url: components.url!)
+        request.httpMethod = "GET"
+        _ = try? await URLSession.shared.data(for: request)
+        return
+    }
+
+    let media: [[String: String]] = items.map { item in
+        [
+            "type": item.type == .video ? "video" : "photo",
+            "media": item.url.absoluteString,
+        ]
+    }
+
+    guard let mediaJSON = try? JSONSerialization.data(withJSONObject: media),
+          let mediaString = String(data: mediaJSON, encoding: .utf8) else { return }
+
+    var components = URLComponents(string: "https://api.telegram.org/bot\(botToken)/sendMediaGroup")!
     components.queryItems = [
         URLQueryItem(name: "chat_id", value: chatID),
-        URLQueryItem(name: fieldName, value: mediaURL.absoluteString),
+        URLQueryItem(name: "media", value: mediaString),
     ]
 
     var request = URLRequest(url: components.url!)
     request.httpMethod = "GET"
-
     _ = try? await URLSession.shared.data(for: request)
 }
 
