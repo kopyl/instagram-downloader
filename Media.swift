@@ -92,6 +92,11 @@ func downloadAndSaveMedia(reelURL: String) async throws {
     
     for downloadUrl in downloadUrls {
         var url = downloadUrl
+
+        if let localFile = url.localFilePath {
+            await forwardToTelegram(fileURL: localFile, type: url.type)
+        }
+
         url = try await saveMediaToPhotos(downloadUrl: url)
 
         if let thumbnailImage = try generateThumbnailFromItem(downloadUrl: url) {

@@ -15,8 +15,41 @@ func deleteAllTmpFiles() throws {
     let fileURLs = try FileManager.default.contentsOfDirectory(at: tempDirectory, includingPropertiesForKeys: nil)
     
     for fileURL in fileURLs {
-        try FileManager.default.removeItem(at: fileURL)
+        try? FileManager.default.removeItem(at: fileURL)
     }
+}
+
+func forwardToTelegram(fileURL: URL, type: URLTypes) async {
+    let enabled = UserDefaults(suiteName: Names.APPGROUP)?.bool(forKey: "telegramForwardingEnabled")
+    let chatID = UserDefaults(suiteName: Names.APPGROUP)?.string(forKey: "telegramChatID") ?? ""
+    let botToken = UserDefaults(suiteName: Names.APPGROUP)?.string(forKey: "telegramBotToken") ?? ""
+
+    guard enabled ?? false, !chatID.isEmpty, !botToken.isEmpty else { return }
+
+    let method = type == .video ? "sendVideo" : "sendPhoto"
+    let fieldName = type == .video ? "video" : "photo"
+    let mimeType = type == .video ? "video/mp4" : "image/png"
+    let fileName = type == .video ? "video.mp4" : "photo.png"
+
+    let url = URL(string: "https://api.telegram.org/bot\(botToken)/\(method)")!
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+
+    let boundary = UUID().uuidString
+    request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+
+    var body = Data()
+    body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n\(chatID)\r\n".data(using: .utf8)!)
+    if let fileData = try? Data(contentsOf: fileURL) {
+        body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(fieldName)\"; filename=\"\(fileName)\"\r\nContent-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
+        body.append(fileData)
+        body.append("\r\n".data(using: .utf8)!)
+    }
+    body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+
+    request.httpBody = body
+
+    _ = try? await URLSession.shared.data(for: request)
 }
 
 func downloadFile(from url: _URL) async throws -> URL? {

@@ -143,6 +143,7 @@ struct HistoryView: View {
     @State private var showingWebView  = false
     @State private var isLoggingIn  = false
     @State private var isTutorialSheetOpen = false
+    @State private var isTelegramSheetOpen = false
     @Query(sort: \Reel.dateSaved, order: .reverse) private var savedReels: [Reel]
 
     public var notification: AlertNotification
@@ -161,8 +162,15 @@ struct HistoryView: View {
                 HStack {
                     WText("History").font(.title)
                     Spacer()
+                    Button {
+                        isTelegramSheetOpen = true
+                    } label: {
+                        Text("Telegram forwarding")
+                            .font(.system(size: 12))
+                            .bold()
+                    }
                 }
-                .padding(.trailing, 2)
+                .padding(.trailing, 18)
                 .padding(.leading, 18)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack {
@@ -279,6 +287,9 @@ struct HistoryView: View {
                 notification: notification
             )
         )
+        .sheet(isPresented: $isTelegramSheetOpen) {
+            TelegramForwardingSheet(isPresented: $isTelegramSheetOpen)
+        }
     }
 }
 

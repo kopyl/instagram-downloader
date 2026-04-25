@@ -139,3 +139,23 @@ curl -s \
   'https://www.instagram.com/api/v1/media/3799888879239846288/comments/?can_support_threading=true&permalink_comment_id=18072220517149011'
 
 → Returns comments with the target comment (pk: 18072220517149011) included: "The boy got his driving license back 😂😂😂" by steven.sh_.
+
+### Python code for some network requests:
+
+```python
+# Network.swift -> forwardToTelegram:
+import requests
+
+
+with open(VIDEO_PATH, "rb") as video:
+    resp = requests.post(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/sendVideo",
+        data={"chat_id": CHAT_ID},
+        files={"video": ("video.mp4", video, "video/mp4")},
+    )
+
+if resp.json().get("ok"):
+    print("Video sent successfully.")
+else:
+    print(f"Failed: {resp.json()}")
+```
