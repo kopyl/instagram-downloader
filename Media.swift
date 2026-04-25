@@ -62,6 +62,46 @@ func saveMediaToPhotos(downloadUrl: _URL) async throws -> _URL {
     return _downloadUrl
 }
 
+@MainActor
+func saveCommentScreenshot(for reel: Reel) async {
+    guard reel.wasSavedWithComment else { return }
+
+    var avatar: UIImage? = nil
+    if let picURL = reel.commentUserProfilePicURL,
+       let url = URL(string: picURL),
+       let (data, _) = try? await URLSession.shared.data(from: url) {
+        avatar = UIImage(data: data)
+    }
+
+    let screenWidth = UIScreen.main.bounds.width
+    let snapshot = CommentView(reel: reel, avatarImage: avatar)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 28)
+        .background(Color(red: 0x22 / 255.0, green: 0x23 / 255.0, blue: 0x28 / 255.0))
+        .frame(width: screenWidth)
+        .environment(\.sizeCategory, .medium)
+    let renderer = ImageRenderer(content: snapshot)
+    renderer.scale = UIScreen.main.nativeScale
+    if let cgImage = renderer.cgImage {
+        let width = cgImage.width
+        let height = cgImage.height
+        if let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) {
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            if let opaqueImage = context.makeImage() {
+                UIImageWriteToSavedPhotosAlbum(UIImage(cgImage: opaqueImage), nil, nil, nil)
+            }
+        }
+    }
+}
+
 func saveMediaToHistory(downloadUrl: _URL) async throws {
     let context = try ModelContext(.init(for: Reel.self))
     let reel = Reel(
@@ -81,6 +121,7 @@ func saveMediaToHistory(downloadUrl: _URL) async throws {
     }
     context.insert(reel)
     try context.save()
+    await saveCommentScreenshot(for: reel)
 }
 
 func downloadAndSaveMedia(reelURL: String) async throws {
