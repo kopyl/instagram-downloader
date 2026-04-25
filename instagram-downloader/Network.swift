@@ -1,6 +1,5 @@
 import Foundation
 import SwiftUI
-import AVFoundation
 
 func convertStringToDictionary(_ text: String) throws -> [String: Any]? {
     if let data = text.data(using: .utf8) {
@@ -20,7 +19,7 @@ func deleteAllTmpFiles() throws {
     }
 }
 
-func forwardToTelegram(fileURL: URL, type: URLTypes) async {
+func forwardToTelegram(mediaURL: URL, type: URLTypes) async {
     let enabled = UserDefaults(suiteName: Names.APPGROUP)?.bool(forKey: "telegramForwardingEnabled")
     let chatID = UserDefaults(suiteName: Names.APPGROUP)?.string(forKey: "telegramChatID") ?? ""
     let botToken = UserDefaults(suiteName: Names.APPGROUP)?.string(forKey: "telegramBotToken") ?? ""
@@ -29,39 +28,15 @@ func forwardToTelegram(fileURL: URL, type: URLTypes) async {
 
     let method = type == .video ? "sendVideo" : "sendPhoto"
     let fieldName = type == .video ? "video" : "photo"
-    let mimeType = type == .video ? "video/mp4" : "image/png"
-    let fileName = type == .video ? "video.mp4" : "photo.png"
 
-    let url = URL(string: "https://api.telegram.org/bot\(botToken)/\(method)")!
-    var request = URLRequest(url: url)
-    request.httpMethod = "POST"
+    var components = URLComponents(string: "https://api.telegram.org/bot\(botToken)/\(method)")!
+    components.queryItems = [
+        URLQueryItem(name: "chat_id", value: chatID),
+        URLQueryItem(name: fieldName, value: mediaURL.absoluteString),
+    ]
 
-    let boundary = UUID().uuidString
-    request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-
-    var body = Data()
-    body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n\(chatID)\r\n".data(using: .utf8)!)
-    if type == .video {
-        let asset = AVURLAsset(url: fileURL)
-        if let track = try? await asset.loadTracks(withMediaType: .video).first,
-           let size = try? await track.load(.naturalSize),
-           let transform = try? await track.load(.preferredTransform) {
-            let transformed = size.applying(transform)
-            let width = Int(abs(transformed.width))
-            let height = Int(abs(transformed.height))
-            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"width\"\r\n\r\n\(width)\r\n".data(using: .utf8)!)
-            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"height\"\r\n\r\n\(height)\r\n".data(using: .utf8)!)
-        }
-        body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"supports_streaming\"\r\n\r\ntrue\r\n".data(using: .utf8)!)
-    }
-    if let fileData = try? Data(contentsOf: fileURL) {
-        body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(fieldName)\"; filename=\"\(fileName)\"\r\nContent-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
-        body.append(fileData)
-        body.append("\r\n".data(using: .utf8)!)
-    }
-    body.append("--\(boundary)--\r\n".data(using: .utf8)!)
-
-    request.httpBody = body
+    var request = URLRequest(url: components.url!)
+    request.httpMethod = "GET"
 
     _ = try? await URLSession.shared.data(for: request)
 }
