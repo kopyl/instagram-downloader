@@ -87,42 +87,9 @@ struct SavedItemView: View {
                     .background(Color(red: 0x22 / 255.0, green: 0x23 / 255.0, blue: 0x28 / 255.0))
                     .padding(.top, 12)
                     .onTapGesture {
-                        Task {
-                            var avatar: UIImage? = nil
-                            if let picURL = reel.commentUserProfilePicURL,
-                               let url = URL(string: picURL),
-                               let (data, _) = try? await URLSession.shared.data(from: url) {
-                                avatar = UIImage(data: data)
-                            }
-                            await MainActor.run {
-                                let screenWidth = UIScreen.main.bounds.width
-                                let snapshot = CommentView(reel: reel, avatarImage: avatar)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 28)
-                                    .background(Color(red: 0x22 / 255.0, green: 0x23 / 255.0, blue: 0x28 / 255.0))
-                                    .frame(width: screenWidth)
-                                    .environment(\.sizeCategory, .medium)
-                                let renderer = ImageRenderer(content: snapshot)
-                                renderer.scale = UIScreen.main.nativeScale
-                                if let cgImage = renderer.cgImage {
-                                    let width = cgImage.width
-                                    let height = cgImage.height
-                                    if let context = CGContext(
-                                        data: nil,
-                                        width: width,
-                                        height: height,
-                                        bitsPerComponent: 8,
-                                        bytesPerRow: width * 4,
-                                        space: CGColorSpaceCreateDeviceRGB(),
-                                        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-                                    ) {
-                                        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-                                        if let opaqueImage = context.makeImage() {
-                                            UIImageWriteToSavedPhotosAlbum(UIImage(cgImage: opaqueImage), nil, nil, nil)
-                                            notification.present(type: .success)
-                                        }
-                                    }
-                                }
+                        Task { @MainActor in
+                            if await saveCommentScreenshot(for: reel) {
+                                notification.present(type: .success)
                             }
                         }
                     }

@@ -67,8 +67,9 @@ func saveMediaToPhotos(downloadUrl: _URL) async throws -> _URL {
 }
 
 @MainActor
-func saveCommentScreenshot(for reel: Reel) async {
-    guard reel.wasSavedWithComment else { return }
+@discardableResult
+func saveCommentScreenshot(for reel: Reel) async -> Bool {
+    guard reel.wasSavedWithComment else { return false }
 
     var avatar: UIImage? = nil
     if let picURL = reel.commentUserProfilePicURL,
@@ -86,24 +87,22 @@ func saveCommentScreenshot(for reel: Reel) async {
         .environment(\.sizeCategory, .medium)
     let renderer = ImageRenderer(content: snapshot)
     renderer.scale = UIScreen.main.nativeScale
-    if let cgImage = renderer.cgImage {
-        let width = cgImage.width
-        let height = cgImage.height
-        if let context = CGContext(
-            data: nil,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-        ) {
-            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-            if let opaqueImage = context.makeImage() {
-                UIImageWriteToSavedPhotosAlbum(UIImage(cgImage: opaqueImage), nil, nil, nil)
-            }
-        }
-    }
+    guard let cgImage = renderer.cgImage else { return false }
+    let width = cgImage.width
+    let height = cgImage.height
+    guard let context = CGContext(
+        data: nil,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    ) else { return false }
+    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+    guard let opaqueImage = context.makeImage() else { return false }
+    UIImageWriteToSavedPhotosAlbum(UIImage(cgImage: opaqueImage), nil, nil, nil)
+    return true
 }
 
 func saveMediaToHistory(downloadUrl: _URL) async throws {
