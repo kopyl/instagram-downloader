@@ -12,6 +12,7 @@
 		483ED7002D625743003DB0E5 /* Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 483ED6FF2D625743003DB0E5 /* Utils.swift */; };
 		483ED7012D625743003DB0E5 /* Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 483ED6FF2D625743003DB0E5 /* Utils.swift */; };
 		483ED7042D62578E003DB0E5 /* Buttons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 483ED7032D62578E003DB0E5 /* Buttons.swift */; };
+		483F90332FCD7C7700DEB265 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 483F90322FCD7C7700DEB265 /* SettingsSheet.swift */; };
 		4848925F2D59EDA60033182F /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4848925E2D59EDA60033182F /* WebView.swift */; };
 		484892642D5A061F0033182F /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 484892632D5A061F0033182F /* Constants.swift */; };
 		484892652D5A061F0033182F /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 484892632D5A061F0033182F /* Constants.swift */; };
@@ -77,6 +78,7 @@
 		483ED6FC2D6256E1003DB0E5 /* General.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = General.swift; sourceTree = "<group>"; };
 		483ED6FF2D625743003DB0E5 /* Utils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils.swift; sourceTree = "<group>"; };
 		483ED7032D62578E003DB0E5 /* Buttons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Buttons.swift; sourceTree = "<group>"; };
+		483F90322FCD7C7700DEB265 /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheet.swift; sourceTree = "<group>"; };
 		4848925E2D59EDA60033182F /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
 		484892632D5A061F0033182F /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		485892DD2F9CD1D600F4E5F1 /* TelegramForwardingSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramForwardingSheet.swift; sourceTree = "<group>"; };
@@ -186,6 +188,7 @@
 		489A35A82D626D8F001CD501 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				483F90322FCD7C7700DEB265 /* SettingsSheet.swift */,
 				485892E12F9CDFE300F4E5F1 /* CommentView.swift */,
 				485892DD2F9CD1D600F4E5F1 /* TelegramForwardingSheet.swift */,
 				489A35A92D626E02001CD501 /* History.swift */,
@@ -332,6 +335,7 @@
 				4862F4AA2DD2F8E200E6CE9E /* Router.swift in Sources */,
 				489A35AA2D626E02001CD501 /* History.swift in Sources */,
 				48CACC522EE3B48400264D83 /* AppIntent.swift in Sources */,
+				483F90332FCD7C7700DEB265 /* SettingsSheet.swift in Sources */,
 				483ED7002D625743003DB0E5 /* Utils.swift in Sources */,
 				489A35AC2D626E67001CD501 /* Onboarding.swift in Sources */,
 				488699EF2D3C99B2006DF44A /* ContentView.swift in Sources */,

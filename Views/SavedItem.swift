@@ -12,8 +12,10 @@ import AVKit
 struct SavedItemView: View {
     let reel: Reel
     public var notification: AlertNotification
-    
+
     @State private var videoPlayer: AVPlayer?
+    @AppStorage(commentVerticalPaddingKey, store: UserDefaults(suiteName: Names.APPGROUP))
+    private var commentVerticalPadding: Double = defaultCommentVerticalPadding
     
     private func openReel(_ reel: Reel) {
         guard let url = URL(string: reel.url) else {
@@ -83,7 +85,7 @@ struct SavedItemView: View {
             if reel.wasSavedWithComment {
                 CommentView(reel: reel)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 28)
+                    .padding(.vertical, commentVerticalPadding)
                     .background(Color(red: 0x22 / 255.0, green: 0x23 / 255.0, blue: 0x28 / 255.0))
                     .padding(.top, 12)
                     .onTapGesture {

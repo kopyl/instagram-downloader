@@ -81,7 +81,7 @@ func saveCommentScreenshot(for reel: Reel) async -> Bool {
     let screenWidth = UIScreen.main.bounds.width
     let snapshot = CommentView(reel: reel, avatarImage: avatar)
         .padding(.horizontal, 12)
-        .padding(.vertical, 28)
+        .padding(.vertical, storedCommentVerticalPadding())
         .background(Color(red: 0x22 / 255.0, green: 0x23 / 255.0, blue: 0x28 / 255.0))
         .frame(width: screenWidth)
         .environment(\.sizeCategory, .medium)

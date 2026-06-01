@@ -143,7 +143,7 @@ struct HistoryView: View {
     @State private var showingWebView  = false
     @State private var isLoggingIn  = false
     @State private var isTutorialSheetOpen = false
-    @State private var isTelegramSheetOpen = false
+    @State private var isSettingsSheetOpen = false
     @Query(sort: \Reel.dateSaved, order: .reverse) private var savedReels: [Reel]
 
     public var notification: AlertNotification
@@ -163,9 +163,9 @@ struct HistoryView: View {
                     WText("History").font(.title)
                     Spacer()
                     Button {
-                        isTelegramSheetOpen = true
+                        isSettingsSheetOpen = true
                     } label: {
-                        Text("Telegram forwarding")
+                        Text("Settings")
                             .font(.system(size: 12))
                             .bold()
                     }
@@ -287,8 +287,8 @@ struct HistoryView: View {
                 notification: notification
             )
         )
-        .sheet(isPresented: $isTelegramSheetOpen) {
-            TelegramForwardingSheet(isPresented: $isTelegramSheetOpen)
+        .sheet(isPresented: $isSettingsSheetOpen) {
+            SettingsSheet(isPresented: $isSettingsSheetOpen)
         }
     }
 }
