@@ -120,9 +120,13 @@ func videoCodeToVideoID(_ shortcode: String) -> Int? {
     
     for char in shortcode.prefix(11) {
         guard let value = table[char] else { return nil }
-        result = result * base + value
+        let (multiplied, mulOverflow) = result.multipliedReportingOverflow(by: base)
+        guard !mulOverflow else { return nil }
+        let (added, addOverflow) = multiplied.addingReportingOverflow(value)
+        guard !addOverflow else { return nil }
+        result = added
     }
-    
+
     return result
 }
 
@@ -316,8 +320,8 @@ struct _URL {
 }
 
 func downloadRegularMediaURLs(reelURL: String) async throws -> [_URL] {
-    guard let videoCode = urlToVideoCode(reelURL) else { return [] }
-    guard let videoID = videoCodeToVideoID(videoCode) else { return [] }
+    guard let videoCode = urlToVideoCode(reelURL) else { throw Errors.InvalidURL }
+    guard let videoID = videoCodeToVideoID(videoCode) else { throw Errors.InvalidURL }
     let videoApiURL = videoIDToAPIURl(videoID)
 
     let response = try await makeRequest(strUrl: videoApiURL)
@@ -414,6 +418,10 @@ func getDownloadURLs(reelURL: String) async throws -> [_URL] {
         return try await getStoryDownloadURLs(reelURL: cleanURL)
     }
 
+    if URL(string: cleanURL)?.pathComponents.dropFirst().first == "s" {
+        return try await getShareLinkDownloadURLs(reelURL: cleanURL)
+    }
+
     if let commentID = commentID,
        let videoCode = urlToVideoCode(cleanURL),
        let videoID = videoCodeToVideoID(videoCode) {
@@ -427,21 +435,90 @@ func getDownloadURLs(reelURL: String) async throws -> [_URL] {
     return try await downloadRegularMediaURLs(reelURL: cleanURL)
 }
 
+/// Story/highlight items carry a `pk` of either `123` or `"123_456"` — normalize to the media ID.
+func storyItemPK(_ item: [String: Any]) -> String? {
+    if let pk = item["pk"] as? String {
+        return pk.split(separator: "_").first.map(String.init)
+    }
+    if let pk = item["pk"] as? Int {
+        return String(pk)
+    }
+    return nil
+}
+
+/// `instagram.com/s/<base64>` share links encode the reel id, e.g. `highlight:18121961327502193`.
+func decodeShareLinkReelID(from url: URL) -> String? {
+    let pathComponents = Array(url.pathComponents.dropFirst())
+    guard pathComponents.count >= 2, pathComponents[0] == "s" else { return nil }
+
+    var base64 = pathComponents[1]
+        .replacingOccurrences(of: "-", with: "+")
+        .replacingOccurrences(of: "_", with: "/")
+    while base64.count % 4 != 0 { base64 += "=" }
+
+    guard let data = Data(base64Encoded: base64),
+          let decoded = String(data: data, encoding: .utf8) else { return nil }
+    return decoded
+}
+
+func getShareLinkDownloadURLs(reelURL: String) async throws -> [_URL] {
+    guard let url = URL(string: reelURL),
+          let reelID = decodeShareLinkReelID(from: url) else {
+        throw Errors.InvalidURL
+    }
+
+    let mediaID = URLComponents(string: reelURL)?.queryItems?
+        .first(where: { $0.name == "story_media_id" })?.value?
+        .split(separator: "_").first.map(String.init)
+
+    let encodedReelID = reelID.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? reelID
+    let feedAPIURL = "https://i.instagram.com/api/v1/feed/reels_media/?reel_ids=\(encodedReelID)"
+    let feedResponse = try await makeRequest(strUrl: feedAPIURL)
+
+    guard let feedJSON = try JSONSerialization.jsonObject(with: feedResponse) as? [String: Any] else {
+        throw Errors.keyNotFoundError
+    }
+
+    // The endpoint answers with either `reels_media: [...]` or `reels: { "<reel_id>": {...} }`
+    var reels: [[String: Any]] = feedJSON["reels_media"] as? [[String: Any]] ?? []
+    if reels.isEmpty, let reelsDict = feedJSON["reels"] as? [String: Any] {
+        reels = reelsDict.values.compactMap { $0 as? [String: Any] }
+    }
+
+    let items = reels.flatMap { $0["items"] as? [[String: Any]] ?? [] }
+    guard !items.isEmpty else { throw Errors.keyNotFoundError }
+
+    let storyItem: [String: Any]
+    if let mediaID = mediaID {
+        guard let match = items.first(where: { storyItemPK($0) == mediaID }) else {
+            throw Errors.keyNotFoundError
+        }
+        storyItem = match
+    } else {
+        storyItem = items[0]
+    }
+
+    var itemURL = try getBiggestVideoOrImageURL(from: storyItem)
+    itemURL.initReelURL = reelURL
+
+    return [itemURL]
+}
+
 func getStoryDownloadURLs(reelURL: String) async throws -> [_URL] {
     guard let url = URL(string: reelURL) else {
         throw Errors.InvalidURL
     }
     let pathComponents = Array(url.pathComponents.dropFirst())
     guard
-        pathComponents.count >= 2,
+        pathComponents.count >= 3,
         pathComponents[0] == "stories"
     else {
         throw Errors.InvalidURL
     }
-    
+
     let username = pathComponents[1]
     let storyID = pathComponents[2]
-    
+
     let userProfileAPIURL = "https://www.instagram.com/api/v1/users/web_profile_info/?username=\(username)"
     let userProfileResponse = try await makeRequest(strUrl: userProfileAPIURL)
     
@@ -461,14 +538,7 @@ func getStoryDownloadURLs(reelURL: String) async throws -> [_URL] {
         throw Errors.keyNotFoundError
     }
     
-    guard let storyItem = items.first(where: { item in
-        if let pk = item["pk"] as? String {
-            return pk == storyID
-        } else if let pk = item["pk"] as? Int {
-            return String(pk) == storyID
-        }
-        return false
-    }) else {
+    guard let storyItem = items.first(where: { storyItemPK($0) == storyID }) else {
         throw Errors.keyNotFoundError
     }
     
