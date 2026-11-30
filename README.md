@@ -17,6 +17,7 @@ I used to use my primary account and in a few weeks got an account restriction f
 - Downloads via a Shortcut (get it: https://www.icloud.com/shortcuts/3973cdde3dad42c28d91407736b4e80c ; set up: https://youtu.be/gtdAj2Khkoo)
 - Copy clean URL to clipboard (withotut garbage parameters like ?igsh=XXX)
 - Save first video frame to photos (useful when a picture was uploaded as a video with some music)
+- Comment download as a picture
 
 ### Here is a video demo on how it works:
 <video src="https://github.com/user-attachments/assets/178eb1e9-f142-4d5a-b5ee-62d3fc1d56cc" width="300" controls></video> <br>
@@ -25,7 +26,7 @@ I used to use my primary account and in a few weeks got an account restriction f
 ### Plans:
 - [x] Add support for downloading stories
 - [x] More convenient UI for a media preview
-- [ ] Save selected frame from video as a picture
+- [x] Save selected frame from video as a picture
 
 How to:
 
