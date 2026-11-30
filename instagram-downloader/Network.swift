@@ -373,7 +373,28 @@ func parseCommentData(from comment: [String: Any]) -> CommentData {
 }
 
 func fetchCommentData(commentID: String, mediaID: Int) async -> CommentData? {
-    // Try child_comments endpoint first — parent_comment has everything we need
+    func matches(_ comment: [String: Any]) -> Bool {
+        String(describing: comment["pk"] ?? "") == commentID || comment["strong_id__"] as? String == commentID
+    }
+
+    // `target_comment_id` (what the iOS app sends when opening a shared comment) makes the server
+    // pin the target's thread first: a top-level target comes back as comments[0], a reply comes
+    // back inside its parent's `preview_child_comments` — no matter how deep in the thread it is.
+    // (`permalink_comment_id` is ignored server-side, so it can't locate replies.)
+    let commentsURL = "https://www.instagram.com/api/v1/media/\(mediaID)/comments/?can_support_threading=true&target_comment_id=\(commentID)"
+    if let response = try? await makeRequest(strUrl: commentsURL),
+       let json = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
+       let comments = json["comments"] as? [[String: Any]] {
+        for comment in comments {
+            if matches(comment) { return parseCommentData(from: comment) }
+            if let child = (comment["preview_child_comments"] as? [[String: Any]])?.first(where: matches) {
+                return parseCommentData(from: child)
+            }
+        }
+        log("[Comment] target_comment_id=\(commentID) not found in \(comments.count) returned comments")
+    }
+
+    // Fallback for top-level comments: child_comments returns the comment itself as parent_comment
     let childURL = "https://www.instagram.com/api/v1/media/\(mediaID)/comments/\(commentID)/child_comments/"
     if let response = try? await makeRequest(strUrl: childURL),
        let json = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
@@ -381,28 +402,7 @@ func fetchCommentData(commentID: String, mediaID: Int) async -> CommentData? {
         return parseCommentData(from: parentComment)
     }
 
-    // Fallback: fetch comments with permalink_comment_id and search top-level + child previews
-    let commentsURL = "https://www.instagram.com/api/v1/media/\(mediaID)/comments/?can_support_threading=true&permalink_comment_id=\(commentID)"
-    guard let response = try? await makeRequest(strUrl: commentsURL),
-          let json = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
-          let comments = json["comments"] as? [[String: Any]] else {
-        return nil
-    }
-
-    // Check top-level comments
-    if let comment = comments.first(where: { String(describing: $0["pk"] ?? "") == commentID || $0["strong_id__"] as? String == commentID }) {
-        return parseCommentData(from: comment)
-    }
-
-    // Check child (reply) comments
-    for parent in comments {
-        for child in parent["preview_child_comments"] as? [[String: Any]] ?? [] {
-            if String(describing: child["pk"] ?? "") == commentID || child["strong_id__"] as? String == commentID {
-                return parseCommentData(from: child)
-            }
-        }
-    }
-
+    log("[Comment] could not resolve comment \(commentID) on media \(mediaID)")
     return nil
 }
 
